@@ -9,6 +9,7 @@ function publicUser(user) {
     id: user.id,
     username: user.username,
     email: user.email,
+    role: user.role,
   };
 }
 
@@ -58,7 +59,7 @@ router.post("/login", async (req, res, next) => {
     const isEmail = value.includes("@");
 
     const [rows] = await pool.execute(
-      `SELECT id, username, email, password_hash
+      `SELECT id, username, email, password_hash, role
        FROM users
        WHERE ${isEmail ? "email" : "username"} = ?
        LIMIT 1`,
@@ -67,17 +68,12 @@ router.post("/login", async (req, res, next) => {
 
     const user = rows[0];
 
-    // Jednolity komunikat nie ujawnia, czy konto istnieje.
-    if (
-      !user ||
-      !(await bcrypt.compare(password, user.password_hash))
-    ) {
+    if (!user || !(await bcrypt.compare(password, user.password_hash))) {
       return res.status(401).json({
         message: "Nieprawidłowy login lub hasło.",
       });
     }
 
-    // Zmień identyfikator sesji po uwierzytelnieniu.
     req.session.regenerate((err) => {
       if (err) return next(err);
 
@@ -106,7 +102,7 @@ router.get("/me", async (req, res, next) => {
     }
 
     const [rows] = await pool.execute(
-      `SELECT id, username, email
+      `SELECT id, username, email, role
        FROM users
        WHERE id = ?
        LIMIT 1`,

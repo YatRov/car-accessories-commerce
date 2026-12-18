@@ -20,8 +20,7 @@ if (!process.env.SESSION_SECRET) {
 
 app.disable("x-powered-by");
 
-if (isProduction) {
-  // Ustaw zgodnie z konfiguracją zaufanego reverse proxy.
+if (isProduction){
   app.set("trust proxy", 1);
 }
 
@@ -36,19 +35,16 @@ app.use(express.json({ limit: "10kb" }));
 
 const sessionStore = new MySQLStore({}, pool);
 
-app.use(session({
-  name: "car.sid",
-  secret: process.env.SESSION_SECRET,
-  store: sessionStore,
-  resave: false,
-  saveUninitialized: false,
-  cookie: {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: "lax",
-    maxAge: 1000 * 60 * 60 * 24,
-  },
-}));
+app.use(
+  session({
+    name: "car.sid",
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    store: sessionStore,
+    cookie: { httpOnly: true, sameSite: "lax", maxAge: 1000 * 60 * 60 * 2 },
+  })
+);
 
 app.use(
   "/api/auth/login",

@@ -53,41 +53,45 @@ export default function Login() {
   }
 
   async function handlePasswordSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setError("");
+  e.preventDefault();
+  setError("");
 
-    if (!password) {
-      setError("Podaj hasło.");
+  if (!password) {
+    setError("Podaj hasło.");
+    return;
+  }
+
+  setLoading(true);
+
+  try {
+    const response = await fetch("http://localhost:3001/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({
+        identifier: identifier.trim(),
+        password,
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      setError(data.message || "Nieprawidłowe hasło.");
       return;
     }
 
-    setLoading(true);
-
-    try {
-      const response = await fetch("http://localhost:3001/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          identifier: identifier.trim(),
-          password,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        setError(data.message || "Nieprawidłowe hasło.");
-        return;
-      }
-
+    if (data.user?.role === "admin") {
+      navigate("/panelAdmin");
+    } else {
       navigate("/");
-    } catch {
-      setError("Nie udało się połączyć z serwerem.");
-    } finally {
-      setLoading(false);
     }
+  } catch {
+    setError("Nie udało się połączyć z serwerem.");
+  } finally {
+    setLoading(false);
   }
+}
 
   return (
     <section className="container-fluid vh-100 p-0">
